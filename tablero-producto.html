@@ -174,7 +174,7 @@
 const COLUMNS=[{key:"Backlog",color:"#94a3b8"},{key:"Refinando",color:"#f59e0b"},{key:"WIP",color:"#6366f1"},{key:"Bloqueado",color:"#ef4444"},{key:"Done",color:"#22c55e"}];
 const FIELD_ALIASES={iniciativa:["Iniciativa","iniciativa","Initiative","Nombre"],descripcion:["Descripcion","descripcion","Descripci\u00f3n","descripci\u00f3n","Description","Detalle"],status:["Status","status","Estado","estado"],prioridad:["Prioridad","prioridad","Priority"],responsable:["Responsable","responsable","Asignado","Owner"],equipo:["Equipo","equipo","Team","Area","\u00c1rea"],q:["Q para tech","Q Para Tech","Q tech","Quarter","Q"]};
 const EQUIPO_CLASS={"solo producto":"equipo-solo-producto","tech + ux":"equipo-tech-ux","ux":"equipo-ux","tech":"equipo-tech"};
-const DEFAULT_CSV="https://docs.google.com/spreadsheets/d/e/2PACX-1vRNSNRmxlMjRATO83NUk12SLwTS4PgtWaTnN-y-M9nhJkiiTxMIkYlrmZIacWtZUQ75dxQ-2nwwVOgf/pub?gid=720617576&single=true&output=csv";
+const DEFAULT_CSV="https://script.google.com/a/macros/ua.la/s/AKfycbz4ltikzYJR6Qg3R_w0pxmalqC6F2uIejgn69QC1ZQvolDwHhgkMAUDXZmpCUINu8zn/exec?action=csv";
 const DEFAULT_SCRIPT="https://script.google.com/a/macros/ua.la/s/AKfycbz4ltikzYJR6Qg3R_w0pxmalqC6F2uIejgn69QC1ZQvolDwHhgkMAUDXZmpCUINu8zn/exec";
 let allData=[],fieldMap={},refreshTimer=null,draggedData=null,draggedFromCol=null,draggedCard=null;
 let csvUrl=localStorage.getItem("kanban_csv_url")||DEFAULT_CSV;
