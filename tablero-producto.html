@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Tablero de Producto</title>
+<style>
+  :root { color-scheme: light; --bg: #f4f5f7; --card-bg: #fff; --header-bg: #fff; --border: #e2e8f0; --text: #1a202c; --text-muted: #718096; --shadow: 0 1px 3px rgba(0,0,0,0.08); --shadow-hover: 0 4px 12px rgba(0,0,0,0.12); --radius: 10px; --col-width: 280px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .header { background: var(--header-bg); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow); }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-logo { width: 36px; height: 36px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 16px; }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .header-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .btn-refresh { display: flex; align-items: center; gap: 6px; padding: 7px 13px; background: #6366f1; color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .btn-refresh:hover { background: #4f46e5; }
+  .btn-refresh svg { width: 13px; height: 13px; }
+  .btn-secondary { padding: 7px 13px; border: 1px solid var(--border); border-radius: 8px; background: white; font-size: 13px; cursor: pointer; }
+  .status-pill { display: flex; align-items: center; gap: 6px; padding: 5px 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 20px; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+  .status-dot.loading { background: #f59e0b; animation: pulse 1s infinite; }
+  .status-dot.error { background: #ef4444; }
+  .status-text { font-size: 11px; color: var(--text-muted); }
+  .refresh-badge { font-size: 11px; color: #6366f1; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 20px; padding: 3px 9px; cursor: pointer; }
+  .filters { padding: 10px 24px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--header-bg); border-bottom: 1px solid var(--border); }
+  .filter-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+  .filter-select { padding: 5px 9px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: white; cursor: pointer; }
+  .filter-search { padding: 5px 9px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; width: 190px; outline: none; }
+  .filter-search:focus { border-color: #6366f1; }
+  .count-badge { margin-left: auto; font-size: 12px; color: var(--text-muted); }
+  .board-wrapper { overflow-x: auto; padding: 18px 24px 40px; }
+  .board { display: flex; gap: 14px; min-width: max-content; align-items: flex-start; }
+  .column { width: var(--col-width); background: #edf0f5; border-radius: var(--radius); display: flex; flex-direction: column; max-height: calc(100vh - 155px); transition: background .2s; }
+  .column.drag-over { background: #dde3f0; outline: 2px dashed #6366f1; outline-offset: -2px; }
+  .column-header { padding: 12px 14px 10px; }
+  .column-title-row { display: flex; align-items: center; }
+  .column-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .column-name { font-size: 13px; font-weight: 700; flex: 1; margin-left: 8px; }
+  .column-count { background: rgba(0,0,0,0.09); color: var(--text-muted); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+  .column-cards { padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; min-height: 60px; }
+  .card { background: var(--card-bg); border-radius: 8px; padding: 12px; box-shadow: var(--shadow); cursor: grab; border: 1px solid transparent; border-left: 3px solid transparent; transition: box-shadow .2s, transform .15s, opacity .2s; user-select: none; position: relative; }
+  .card:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
+  .card.dragging { opacity: .4; cursor: grabbing; transform: rotate(1.5deg) scale(1.02); }
+  .card.bloqueado { border-left-color: #ef4444; background: #fff8f8; }
+  .card.saving { opacity: .6; pointer-events: none; }
+  .card-initiative { font-size: 13px; font-weight: 600; line-height: 1.4; margin-bottom: 6px; }
+  .card-desc { font-size: 11px; color: var(--text-muted); line-height: 1.5; margin-bottom: 9px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; }
+  .card-meta { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; text-transform: uppercase; }
+  .badge-alta { background: #fee2e2; color: #dc2626; }
+  .badge-media { background: #fef3c7; color: #d97706; }
+  .badge-baja { background: #dcfce7; color: #16a34a; }
+  .badge-neutral { background: #f1f5f9; color: #64748b; }
+  .equipo-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; }
+  .equipo-solo-producto { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .equipo-tech-ux { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+  .equipo-ux { background: #faf5ff; color: #7c3aed; border: 1px solid #e9d5ff; }
+  .equipo-tech { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .card-q { font-size: 10px; color: var(--text-muted); background: #f8fafc; border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
+  .blocked-icon { font-size: 11px; color: #ef4444; font-weight: 600; margin-bottom: 4px; }
+  .empty-col { text-align: center; padding: 20px 10px; color: #94a3b8; font-size: 12px; border: 2px dashed #d1d5db; border-radius: 8px; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: white; border-radius: 14px; padding: 26px; max-width: 520px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,.2); position: relative; }
+  .modal-close { position: absolute; top: 14px; right: 14px; background: #f1f5f9; border: none; border-radius: 6px; width: 28px; height: 28px; cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+  .modal-status-bar { display: inline-flex; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; margin-bottom: 12px; }
+  .modal h2 { font-size: 17px; font-weight: 700; margin-bottom: 8px; line-height: 1.4; }
+  .modal-desc { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px; }
+  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .modal-field label { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 3px; }
+  .modal-field .value { font-size: 14px; font-weight: 500; }
+  .config-panel { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .config-panel.open { display: flex; }
+  .config-box { background: white; border-radius: 14px; padding: 26px; max-width: 480px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .config-box h2 { font-size: 17px; font-weight: 700; margin-bottom: 5px; }
+  .config-box > p { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+  .config-box label { font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 5px; }
+  .config-box input, .config-box select { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; margin-bottom: 14px; outline: none; background: white; }
+  .config-box input:focus { border-color: #6366f1; }
+  .config-hint { font-size: 11px; color: #94a3b8; margin-top: -10px; margin-bottom: 14px; }
+  .config-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-primary { padding: 9px 16px; background: #6366f1; color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .sheet-guide { margin: 14px 24px 0; padding: 14px 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; font-size: 13px; color: #166534; display: none; }
+  .sheet-guide.show { display: block; }
+  .sheet-guide code { background: #dcfce7; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .error-banner { margin: 14px 24px 0; padding: 12px 16px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; font-size: 13px; color: #dc2626; display: none; }
+  .error-banner.show { display: block; }
+  .toast { position: fixed; bottom: 22px; right: 22px; background: #1a202c; color: white; padding: 11px 16px; border-radius: 10px; font-size: 13px; z-index: 300; opacity: 0; transform: translateY(8px); transition: all .3s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { background: #dc2626; }
+  .toast.success { background: #16a34a; }
+  .skeleton { background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 6px; height: 80px; }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+  .column-cards::-webkit-scrollbar { width: 3px; }
+  .column-cards::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">P</div>
+    <div>
+      <h1 id="boardTitle">Tablero de Producto</h1>
+      <div class="header-subtitle">Sincronizado con Google Sheets &bull; Drag &amp; Drop activo</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill"><span class="status-dot" id="statusDot"></span><span class="status-text" id="statusText">Cargando...</span></div>
+    <span class="refresh-badge" id="refreshBadge" onclick="openConfig()">&#8635; Manual</span>
+    <button class="btn-refresh" onclick="loadData()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+      Actualizar
+    </button>
+    <button class="btn-secondary" onclick="openConfig()">&#9881; Configurar</button>
+  </div>
+</div>
+<div class="filters">
+  <span class="filter-label">Filtrar:</span>
+  <select class="filter-select" id="filterPrioridad" onchange="renderBoard()"><option value="">Todas las prioridades</option><option value="Alta">Alta</option><option value="Media">Media</option><option value="Baja">Baja</option></select>
+  <select class="filter-select" id="filterEquipo" onchange="renderBoard()"><option value="">Todos los equipos</option><option value="Solo producto">Solo producto</option><option value="Tech + UX">Tech + UX</option><option value="UX">UX</option><option value="Tech">Tech</option></select>
+  <select class="filter-select" id="filterResponsable" onchange="renderBoard()"><option value="">Todos los responsables</option></select>
+  <input class="filter-search" id="filterSearch" placeholder="Buscar iniciativa..." oninput="renderBoard()">
+  <span class="count-badge" id="countBadge"></span>
+</div>
+<div class="error-banner" id="errorBanner"></div>
+<div class="sheet-guide" id="sheetGuide">
+  <strong style="display:block;margin-bottom:6px">Estructura esperada en tu Google Sheet (fila 1):</strong>
+  <code>Iniciativa</code> <code>Descripcion</code> <code>Status</code> <code>Prioridad</code> <code>Responsable</code> <code>Equipo</code> <code>Q para tech</code><br><br>
+  <strong>Status:</strong> <code>Backlog</code> <code>Refinando</code> <code>WIP</code> <code>Bloqueado</code> <code>Done</code> &nbsp;
+  <strong>Equipo:</strong> <code>Solo producto</code> <code>Tech + UX</code> <code>UX</code> <code>Tech</code> &nbsp;
+  <strong>Prioridad:</strong> <code>Alta</code> <code>Media</code> <code>Baja</code>
+</div>
+<div class="board-wrapper"><div class="board" id="board"></div></div>
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">&#10005;</button>
+    <div class="modal-status-bar" id="modalStatus"></div>
+    <h2 id="modalTitle"></h2>
+    <p class="modal-desc" id="modalDesc"></p>
+    <div class="modal-grid">
+      <div class="modal-field"><label>Status</label><div class="value" id="modalStatusVal"></div></div>
+      <div class="modal-field"><label>Equipo</label><div class="value" id="modalEquipo"></div></div>
+      <div class="modal-field"><label>Prioridad</label><div class="value" id="modalPrioridad"></div></div>
+      <div class="modal-field"><label>Responsable</label><div class="value" id="modalResponsable"></div></div>
+      <div class="modal-field"><label>Q para tech</label><div class="value" id="modalQ"></div></div>
+    </div>
+  </div>
+</div>
+<div class="config-panel" id="configPanel">
+  <div class="config-box">
+    <h2>&#9881; Configuracion</h2>
+    <p>Conecta tu Google Sheet y configura el refresco automatico.</p>
+    <label>URL del CSV publicado (lectura)</label>
+    <input type="text" id="csvUrl" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv">
+    <p class="config-hint">Archivo &rarr; Publicar en la web &rarr; CSV &rarr; Publicar</p>
+    <label>URL del Apps Script (escritura drag &amp; drop)</label>
+    <input type="text" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    <label>Nombre del tablero</label>
+    <input type="text" id="boardName" placeholder="Tablero de Producto">
+    <label>Auto-refresh</label>
+    <select id="autoRefresh"><option value="0">Desactivado (manual)</option><option value="60">Cada 1 minuto</option><option value="120">Cada 2 minutos</option><option value="300">Cada 5 minutos</option><option value="600">Cada 10 minutos</option></select>
+    <div class="config-actions">
+      <button class="btn-secondary" onclick="closeConfig()">Cancelar</button>
+      <button class="btn-primary" onclick="saveConfig()">Guardar y cargar</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const COLUMNS=[{key:"Backlog",color:"#94a3b8"},{key:"Refinando",color:"#f59e0b"},{key:"WIP",color:"#6366f1"},{key:"Bloqueado",color:"#ef4444"},{key:"Done",color:"#22c55e"}];
+const FIELD_ALIASES={iniciativa:["Iniciativa","iniciativa","Initiative","Nombre"],descripcion:["Descripcion","descripcion","Descripci\u00f3n","descripci\u00f3n","Description","Detalle"],status:["Status","status","Estado","estado"],prioridad:["Prioridad","prioridad","Priority"],responsable:["Responsable","responsable","Asignado","Owner"],equipo:["Equipo","equipo","Team","Area","\u00c1rea"],q:["Q para tech","Q Para Tech","Q tech","Quarter","Q"]};
+const EQUIPO_CLASS={"solo producto":"equipo-solo-producto","tech + ux":"equipo-tech-ux","ux":"equipo-ux","tech":"equipo-tech"};
+const DEFAULT_CSV="https://docs.google.com/spreadsheets/d/e/2PACX-1vRNSNRmxlMjRATO83NUk12SLwTS4PgtWaTnN-y-M9nhJkiiTxMIkYlrmZIacWtZUQ75dxQ-2nwwVOgf/pub?gid=720617576&single=true&output=csv";
+const DEFAULT_SCRIPT="https://script.google.com/a/macros/ua.la/s/AKfycbz4ltikzYJR6Qg3R_w0pxmalqC6F2uIejgn69QC1ZQvolDwHhgkMAUDXZmpCUINu8zn/exec";
+let allData=[],fieldMap={},refreshTimer=null,draggedData=null,draggedFromCol=null,draggedCard=null;
+let csvUrl=localStorage.getItem("kanban_csv_url")||DEFAULT_CSV;
+let scriptUrl=localStorage.getItem("kanban_script_url")||DEFAULT_SCRIPT;
+let boardName=localStorage.getItem("kanban_board_name")||"Tablero de Producto";
+let autoRefreshSecs=parseInt(localStorage.getItem("kanban_auto_refresh")||"0");
+document.addEventListener("DOMContentLoaded",()=>{document.getElementById("boardTitle").textContent=boardName;renderSkeletons();applyAutoRefresh();loadData();});
+async function loadData(){setStatus("loading","Cargando...");hideError();try{const url=csvUrl+(csvUrl.includes("?")?"&":"?")+"t="+Date.now();const res=await fetch(url);if(!res.ok)throw new Error("HTTP "+res.status);const text=await res.text();const parsed=parseCSV(text);if(parsed.length===0){document.getElementById("sheetGuide").classList.add("show");throw new Error("El sheet esta vacio. Agrega datos siguiendo la guia.");}document.getElementById("sheetGuide").classList.remove("show");allData=parsed;buildFieldMap(Object.keys(allData[0]));renderBoard();setStatus("ok","Actualizado "+new Date().toLocaleTimeString("es"));}catch(e){setStatus("error","Error al cargar");showError(e.message);}}
+async function updateStatus(iniciativa,newStatus){try{const res=await fetch(scriptUrl,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({iniciativa,newStatus})});const json=await res.json();if(!json.ok)throw new Error(json.error||"Error desconocido");showToast("Movido a "+newStatus,"success");const row=allData.find(d=>get(d,"iniciativa")===iniciativa);if(row&&fieldMap.status)row[fieldMap.status]=newStatus;}catch(e){showToast("No se pudo guardar: "+e.message,"error");await loadData();}}
+function setupDragDrop(){document.querySelectorAll(".card").forEach(card=>{card.addEventListener("dragstart",e=>{draggedCard=card;draggedData=allData.find(d=>get(d,"iniciativa")===card.dataset.iniciativa);draggedFromCol=card.closest(".column").dataset.colKey;card.classList.add("dragging");e.dataTransfer.effectAllowed="move";});card.addEventListener("dragend",()=>{card.classList.remove("dragging");document.querySelectorAll(".column").forEach(c=>c.classList.remove("drag-over"));draggedCard=null;draggedData=null;draggedFromCol=null;});});document.querySelectorAll(".column").forEach(col=>{col.addEventListener("dragover",e=>{e.preventDefault();document.querySelectorAll(".column").forEach(c=>c.classList.remove("drag-over"));col.classList.add("drag-over");});col.addEventListener("dragleave",e=>{if(!col.contains(e.relatedTarget))col.classList.remove("drag-over");});col.addEventListener("drop",async e=>{e.preventDefault();col.classList.remove("drag-over");const newStatus=col.dataset.colKey;if(!draggedData||newStatus===draggedFromCol)return;const iniciativa=get(draggedData,"iniciativa");if(draggedCard){const tc=col.querySelector(".column-cards");const em=tc.querySelector(".empty-col");if(em)em.remove();draggedCard.classList.add("saving");tc.appendChild(draggedCard);updateColumnCounts();}await updateStatus(iniciativa,newStatus);if(draggedCard)draggedCard.classList.remove("saving");});});}
+function updateColumnCounts(){document.querySelectorAll(".column").forEach(col=>{const count=col.querySelectorAll(".card").length;col.querySelector(".column-count").textContent=count;const cards=col.querySelector(".column-cards");if(count===0&&!cards.querySelector(".empty-col"))cards.innerHTML="<div class=\"empty-col\">Solta aca</div>";});}
+function buildFieldMap(headers){fieldMap={};for(const[field,aliases]of Object.entries(FIELD_ALIASES)){const found=headers.find(h=>aliases.some(a=>a.toLowerCase().trim()===h.toLowerCase().trim()));fieldMap[field]=found||null;}}
+function get(row,field){const col=fieldMap[field];return col?(row[col]||"").trim():"";}
+function norm(s){return(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();}
+function parseCSV(text){const lines=text.trim().split("\n");if(lines.length<2)return[];const headers=parseCSVLine(lines[0]);return lines.slice(1).map(line=>{const vals=parseCSVLine(line);const obj={};headers.forEach((h,i)=>{obj[h.trim()]=(vals[i]||"").trim();});return obj;}).filter(r=>Object.values(r).some(v=>v));}
+function parseCSVLine(line){const result=[];let cur="",inQ=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==="\"")inQ=!inQ;else if(c===","&&!inQ){result.push(cur);cur="";}else cur+=c;}result.push(cur);return result;}
+function renderSkeletons(){const board=document.getElementById("board");board.innerHTML="";COLUMNS.forEach(col=>{const el=document.createElement("div");el.className="column";el.innerHTML="<div class=\"column-header\"><div class=\"column-title-row\"><div class=\"column-dot\" style=\"background:"+col.color+"\"></div><div class=\"column-name\">"+col.key+"</div><div class=\"column-count\">-</div></div></div><div class=\"column-cards\"><div class=\"skeleton\"></div><div class=\"skeleton\" style=\"height:55px;opacity:.5;margin-top:4px\"></div></div>";board.appendChild(el);});}
+function renderBoard(){const filterPrio=document.getElementById("filterPrioridad").value;const filterEquipo=document.getElementById("filterEquipo").value;const filterSearch=document.getElementById("filterSearch").value.toLowerCase();const responsables=[...new Set(allData.map(d=>get(d,"responsable")).filter(Boolean))].sort();const selResp=document.getElementById("filterResponsable");const currentResp=selResp.value;selResp.innerHTML="<option value=\"\">Todos los responsables</option>"+responsables.map(r=>"<option value=\""+r+"\""+( r===currentResp?" selected":"")+">"+r+"</option>").join("");const filterResp=selResp.value;const filtered=allData.filter(d=>{if(filterPrio&&get(d,"prioridad")!==filterPrio)return false;if(filterEquipo&&get(d,"equipo")!==filterEquipo)return false;if(filterResp&&get(d,"responsable")!==filterResp)return false;if(filterSearch&&!get(d,"iniciativa").toLowerCase().includes(filterSearch)&&!get(d,"descripcion").toLowerCase().includes(filterSearch))return false;return true;});document.getElementById("countBadge").textContent=filtered.length+" iniciativas";const board=document.getElementById("board");board.innerHTML="";COLUMNS.forEach(col=>{const cards=filtered.filter(d=>norm(get(d,"status"))===norm(col.key));const colEl=document.createElement("div");colEl.className="column";colEl.dataset.colKey=col.key;colEl.innerHTML="<div class=\"column-header\"><div class=\"column-title-row\"><div class=\"column-dot\" style=\"background:"+col.color+"\"></div><div class=\"column-name\">"+col.key+"</div><div class=\"column-count\">"+cards.length+"</div></div></div><div class=\"column-cards\"></div>";board.appendChild(colEl);const container=colEl.querySelector(".column-cards");if(cards.length===0){container.innerHTML="<div class=\"empty-col\">Solta aca</div>";}else{cards.forEach(d=>container.appendChild(createCard(d,col.color)));}});setupDragDrop();}
+function createCard(d,color){const card=document.createElement("div");const isBlocked=norm(get(d,"status"))==="bloqueado";card.className="card"+(isBlocked?" bloqueado":"");card.draggable=true;card.dataset.iniciativa=get(d,"iniciativa");const prio=get(d,"prioridad");const equipo=get(d,"equipo");const resp=get(d,"responsable");const q=get(d,"q");const ini=get(d,"iniciativa")||"(Sin titulo)";const desc=get(d,"descripcion");const prioCls=prio==="Alta"?"badge-alta":prio==="Media"?"badge-media":prio==="Baja"?"badge-baja":"badge-neutral";const eqCls=EQUIPO_CLASS[norm(equipo)]||"badge-neutral";const initials=resp?resp.split(" ").map(w=>w[0]).join("").toUpperCase().slice(0,2):"";card.innerHTML=(isBlocked?"<div class=\"blocked-icon\">&#128683; Bloqueado</div>":"")+"<div class=\"card-initiative\">"+ini+"</div>"+(desc?"<div class=\"card-desc\">"+desc+"</div>":"")+"<div class=\"card-footer\"><div class=\"card-meta\">"+(prio?"<span class=\"badge "+prioCls+"\">"+prio+"</span>":"")+(equipo?"<span class=\"equipo-badge "+eqCls+"\">"+equipo+"</span>":"")+(q?"<span class=\"card-q\">"+q+"</span>":"")+"</div>"+(resp?"<div class=\"avatar\" title=\""+resp+"\">"+initials+"</div>":"")+"</div>";card.addEventListener("click",()=>{if(!card.classList.contains("dragging"))openModal(d,color);});return card;}
+function openModal(d,color){const status=get(d,"status");const el=document.getElementById("modalStatus");el.textContent=status;el.style.cssText="background:"+color+"22;color:"+color+";border:1px solid "+color+"44;";document.getElementById("modalTitle").textContent=get(d,"iniciativa")||"(Sin titulo)";document.getElementById("modalDesc").textContent=get(d,"descripcion")||"Sin descripcion.";document.getElementById("modalStatusVal").textContent=status||"-";document.getElementById("modalEquipo").textContent=get(d,"equipo")||"-";document.getElementById("modalPrioridad").textContent=get(d,"prioridad")||"-";document.getElementById("modalResponsable").textContent=get(d,"responsable")||"-";document.getElementById("modalQ").textContent=get(d,"q")||"-";document.getElementById("modalOverlay").classList.add("open");}
+function closeModal(e){if(!e||e.target===document.getElementById("modalOverlay"))document.getElementById("modalOverlay").classList.remove("open");}
+function openConfig(){document.getElementById("csvUrl").value=csvUrl;document.getElementById("scriptUrl").value=scriptUrl;document.getElementById("boardName").value=boardName;document.getElementById("autoRefresh").value=String(autoRefreshSecs);document.getElementById("configPanel").classList.add("open");}
+function closeConfig(){document.getElementById("configPanel").classList.remove("open");}
+function saveConfig(){csvUrl=document.getElementById("csvUrl").value.trim()||DEFAULT_CSV;scriptUrl=document.getElementById("scriptUrl").value.trim()||DEFAULT_SCRIPT;boardName=document.getElementById("boardName").value.trim()||"Tablero de Producto";autoRefreshSecs=parseInt(document.getElementById("autoRefresh").value);localStorage.setItem("kanban_csv_url",csvUrl);localStorage.setItem("kanban_script_url",scriptUrl);localStorage.setItem("kanban_board_name",boardName);localStorage.setItem("kanban_auto_refresh",String(autoRefreshSecs));document.getElementById("boardTitle").textContent=boardName;applyAutoRefresh();closeConfig();loadData();}
+function applyAutoRefresh(){clearInterval(refreshTimer);const badge=document.getElementById("refreshBadge");if(autoRefreshSecs>0){const label=autoRefreshSecs<60?autoRefreshSecs+"s":(autoRefreshSecs/60)+"min";badge.textContent="Cada "+label;refreshTimer=setInterval(loadData,autoRefreshSecs*1000);}else badge.textContent="Manual";}
+function setStatus(type,text){document.getElementById("statusDot").className="status-dot"+(type==="loading"?" loading":type==="error"?" error":"");document.getElementById("statusText").textContent=text;}
+function showToast(msg,type){const t=document.getElementById("toast");t.textContent=msg;t.className="toast"+(type?" "+type:"");t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3500);}
+function showError(msg){const b=document.getElementById("errorBanner");b.textContent="⚠ "+msg;b.classList.add("show");}
+function hideError(){document.getElementById("errorBanner").classList.remove("show");}
+</script>
+</body>
+</html>
